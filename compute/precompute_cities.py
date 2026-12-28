@@ -18,6 +18,32 @@ MODAL_URL = "https://ibalamayaka-debug--urban-geophysics-3d-fastapi-app.us-east.
 
 CITIES = [
     {
+        "city": "beijing_forbidden_city",
+        "radius_m": 920,
+        "rainfall_mm_hr": 115,
+        "storm_duration_hr": 3.0,
+        "storm_surge_m": 0.45,
+        "drainage_mm_hr": 30,
+        "ambient_temp_c": 36.5,
+        "wind_speed_ms": 3.0,
+        "wind_dir_deg": 175,
+        "traffic_demand": 1.25,
+        "flood_coupling": True,
+    },
+    {
+        "city": "beijing_temple_of_heaven",
+        "radius_m": 880,
+        "rainfall_mm_hr": 105,
+        "storm_duration_hr": 3.0,
+        "storm_surge_m": 0.20,
+        "drainage_mm_hr": 28,
+        "ambient_temp_c": 37.5,
+        "wind_speed_ms": 2.8,
+        "wind_dir_deg": 160,
+        "traffic_demand": 1.20,
+        "flood_coupling": True,
+    },
+    {
         "city": "shanghai_lujiazui",
         "radius_m": 900,
         "rainfall_mm_hr": 95,

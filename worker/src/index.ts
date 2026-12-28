@@ -15,6 +15,8 @@ interface CityPresetCoord {
 }
 
 const CITY_COORDS: Record<string, CityPresetCoord> = {
+  beijing_forbidden_city: { lat: 39.9169, lon: 116.3907, radius_m: 920 },
+  beijing_temple_of_heaven: { lat: 39.8805, lon: 116.4067, radius_m: 880 },
   shanghai_lujiazui: { lat: 31.2365, lon: 121.4998, radius_m: 900 },
   tokyo_shibuya: { lat: 35.6595, lon: 139.7004, radius_m: 850 },
   nyc_manhattan: { lat: 40.7074, lon: -74.0113, radius_m: 900 },

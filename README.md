@@ -53,10 +53,12 @@ An end-to-end cloud-native **3D Urban Geospatial Multiphysics Platform** that in
 
 ---
 
-## Precomputed Global City Digital Twins (Instant Edge Load)
+## Precomputed Chinese Ancient Heritage & Global City Digital Twins (Instant Edge Load)
 
-| City | Region | Key Scenario |
+| Site / City | Region | Key Scenario |
 |---|---|---|
+| **Beijing · The Forbidden City (北京·故宫紫禁城)** | CN · Heritage | 1,500 real OSM palace halls (245 named), 3-tier white marble Sumeru terrace flood defense, Tongzi Moat & Jingshan Hill (`38–84m` GDAL DEM) |
+| **Beijing · Temple of Heaven (北京·天坛祈年殿)** | CN · Heritage | Triple-eave azure glazed rotunda (`38m`), Imperial Vault (`19.2m`), Circular Mound Altar & ancient cypress forest cooling island |
 | **Shanghai · Lujiazui & The Bund** | CN | Huangpu River typhoon surge (`95 mm/h`), supertall UHI canyon & CBD arterials |
 | **Tokyo · Shibuya & Omotesando** | JP | Shibuya valley flash-flood basin, intense heatwave (`38°C`) & dense traffic |
 | **New York · Lower Manhattan** | US | Hudson/East River coastal storm surge (`1.25 m`), SVF shadow & Wall St grid |

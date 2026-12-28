@@ -36,6 +36,67 @@ from shapely.geometry import LineString, MultiPolygon, Polygon
 gdal.UseExceptions()
 
 CITY_PRESETS: dict[str, dict[str, Any]] = {
+    "beijing_forbidden_city": {
+        "name": "Beijing · The Forbidden City",
+        "name_zh": "北京 · 故宫紫禁城",
+        "country": "China",
+        "lat": 39.9169,
+        "lon": 116.3907,
+        "radius_m": 920.0,
+        "heritage": True,
+        "roof_palette": "imperial_gold",
+        "defaults": {
+            "rainfall_mm_hr": 115.0,
+            "storm_duration_hr": 3.0,
+            "storm_surge_m": 0.45,
+            "drainage_mm_hr": 30.0,
+            "ambient_temp_c": 36.5,
+            "wind_speed_ms": 3.0,
+            "wind_dir_deg": 175.0,
+            "traffic_demand": 1.25,
+            "flood_coupling": True,
+        },
+        "tagline": "600-year Ming/Qing imperial palace, Sumeru terrace flood drainage, Tongzi Moat & Jingshan Hill DEM",
+        "landmarks": [
+            {"name": "太和殿 · Hall of Supreme Harmony", "lon": 116.39081, "lat": 39.91590, "h": 42.0},
+            {"name": "中和殿 · Central Harmony", "lon": 116.39079, "lat": 39.91648, "h": 34.0},
+            {"name": "保和殿 · Preserving Harmony", "lon": 116.39077, "lat": 39.91700, "h": 36.0},
+            {"name": "午门 · Meridian Gate", "lon": 116.39100, "lat": 39.91212, "h": 44.0},
+            {"name": "乾清宫 · Heavenly Purity", "lon": 116.39067, "lat": 39.91875, "h": 28.0},
+            {"name": "神武门 · Divine Prowess", "lon": 116.39057, "lat": 39.92093, "h": 37.0},
+            {"name": "景山万春亭 · Jingshan Summit", "lon": 116.39049, "lat": 39.92352, "h": 62.0},
+            {"name": "筒子河 · Imperial Moat", "lon": 116.38580, "lat": 39.91700, "h": 14.0},
+        ],
+    },
+    "beijing_temple_of_heaven": {
+        "name": "Beijing · Temple of Heaven",
+        "name_zh": "北京 · 天坛祈年殿",
+        "country": "China",
+        "lat": 39.8805,
+        "lon": 116.4067,
+        "radius_m": 880.0,
+        "heritage": True,
+        "roof_palette": "azure_heaven",
+        "defaults": {
+            "rainfall_mm_hr": 105.0,
+            "storm_duration_hr": 3.0,
+            "storm_surge_m": 0.20,
+            "drainage_mm_hr": 28.0,
+            "ambient_temp_c": 37.5,
+            "wind_speed_ms": 2.8,
+            "wind_dir_deg": 160.0,
+            "traffic_demand": 1.20,
+            "flood_coupling": True,
+        },
+        "tagline": "Ming Dynasty triple-eave azure timber rotunda, 3-tier marble altar & ancient cypress cooling oasis",
+        "landmarks": [
+            {"name": "祈年殿 · Hall of Prayer (38m)", "lon": 116.40662, "lat": 39.88225, "h": 46.0},
+            {"name": "皇穹宇 · Imperial Vault", "lon": 116.40692, "lat": 39.87714, "h": 27.0},
+            {"name": "圜丘坛 · Circular Mound", "lon": 116.40695, "lat": 39.87559, "h": 18.0},
+            {"name": "祈年门 · Gate of Prayer", "lon": 116.40670, "lat": 39.88132, "h": 24.0},
+            {"name": "双环万寿亭 · Longevity Pavilion", "lon": 116.40063, "lat": 39.88222, "h": 22.0},
+        ],
+    },
     "shanghai_lujiazui": {
         "name": "Shanghai · Lujiazui & The Bund",
         "name_zh": "上海 · 陆家嘴与外滩",
@@ -259,7 +320,50 @@ def _set_overpass_endpoint(base_url: str) -> None:
         ox.settings.overpass_endpoint = f"{base_url.rstrip('/')}/interpreter"
 
 
-def _parse_building_height(row: Any, area_m2: float, seed_val: int) -> float:
+HERITAGE_HALL_HEIGHTS: dict[str, tuple[float, int]] = {
+    "太和殿": (35.1, 2),
+    "午门": (38.0, 2),
+    "保和殿": (29.5, 2),
+    "中和殿": (27.0, 2),
+    "神武门": (31.0, 2),
+    "太和门": (23.8, 2),
+    "乾清宫": (20.5, 2),
+    "坤宁宫": (18.5, 2),
+    "交泰殿": (19.0, 2),
+    "乾清门": (18.0, 1),
+    "东华门": (22.0, 1),
+    "西华门": (22.0, 1),
+    "角楼": (27.5, 2),
+    "万春亭": (17.4, 2),
+    "寿皇殿": (21.0, 2),
+    "文渊阁": (18.0, 1),
+    "祈年殿": (38.0, 2),
+    "皇穹宇": (19.2, 2),
+    "祈年门": (17.5, 1),
+    "双环万寿亭": (16.0, 2),
+}
+
+
+def _parse_building_height(row: Any, area_m2: float, seed_val: int, is_heritage: bool = False) -> tuple[float, int, str]:
+    raw_name = row.get("name:zh") or row.get("name") or ""
+    if isinstance(raw_name, float) and math.isnan(raw_name):
+        raw_name = ""
+    bname = str(raw_name).strip()[:28]
+
+    for key_zh, (hh, htier) in HERITAGE_HALL_HEIGHTS.items():
+        if key_zh in bname:
+            return hh, htier, bname
+
+    btype = str(row.get("building", "yes")).lower()
+    tier = 0
+    if is_heritage:
+        if any(k in btype for k in ("palace", "temple", "shrine", "pagoda", "bell_tower")):
+            tier = 2
+        elif any(k in btype for k in ("gatehouse", "gate", "wall", "pavilion", "roof")):
+            tier = 1
+        elif any(k in bname for k in ("殿", "宫", "门", "楼", "亭", "阁", "堂", "坛")):
+            tier = 2 if any(k in bname for k in ("殿", "宫", "楼", "坛")) else 1
+
     raw_h = row.get("height")
     if raw_h is not None and not (isinstance(raw_h, float) and math.isnan(raw_h)):
         s = str(raw_h).lower().strip()
@@ -269,7 +373,7 @@ def _parse_building_height(row: Any, area_m2: float, seed_val: int) -> float:
             if num:
                 val = float(num) * mult
                 if 2.5 <= val <= 700.0:
-                    return round(val, 1)
+                    return round(val, 1), tier, bname
         except Exception:
             pass
 
@@ -280,11 +384,22 @@ def _parse_building_height(row: Any, area_m2: float, seed_val: int) -> float:
             if num:
                 val = float(num) * 3.55
                 if 3.0 <= val <= 650.0:
-                    return round(val, 1)
+                    return round(val, 1), tier, bname
         except Exception:
             pass
 
-    btype = str(row.get("building", "yes")).lower()
+    if is_heritage:
+        if tier == 2:
+            base = 17.0 + min(18.0, math.sqrt(max(area_m2, 80.0)) * 0.42)
+        elif btype == "wall":
+            base = 10.0
+        elif tier == 1:
+            base = 13.0 + (seed_val % 7)
+        else:
+            # Traditional courtyard halls / siheyuan surrounding the imperial core
+            base = 7.5 + min(9.5, math.sqrt(max(area_m2, 40.0)) * 0.24) + (seed_val % 4)
+        return round(float(np.clip(base, 5.0, 48.0)), 1), tier, bname
+
     if any(k in btype for k in ("skyscraper", "tower")):
         base = 115.0 + (seed_val % 95)
     elif any(k in btype for k in ("office", "commercial", "hotel")):
@@ -297,7 +412,7 @@ def _parse_building_height(row: Any, area_m2: float, seed_val: int) -> float:
         base = 7.5 + (seed_val % 5)
     else:
         base = 13.0 + min(55.0, math.sqrt(max(area_m2, 40.0)) * 0.65) + (seed_val % 15)
-    return round(float(np.clip(base, 4.0, 480.0)), 1)
+    return round(float(np.clip(base, 4.0, 480.0)), 1), tier, bname
 
 
 def _fetch_open_meteo(lat: float, lon: float) -> dict[str, Any]:
@@ -1275,8 +1390,10 @@ def run_urban_multiphysics(params: UrbanSimParams) -> dict[str, Any]:
     G, buildings_gdf, land_gdf = _fetch_osm_data(lat, lon, radius_m)
     osm_sec = round(time.time() - t_osm0, 2)
 
-    # Extract clean building footprints + heights
-    raw_buildings: list[tuple[Polygon, float, str, float]] = []
+    # Extract clean building footprints + heights + heritage metadata
+    preset_info = CITY_PRESETS.get(city_key, {})
+    is_heritage = bool(preset_info.get("heritage", False))
+    raw_buildings: list[tuple[Polygon, float, str, float, int, str]] = []
     if buildings_gdf is not None and len(buildings_gdf) > 0:
         for idx, row in buildings_gdf.iterrows():
             geom = row.geometry
@@ -1289,17 +1406,26 @@ def run_urban_multiphysics(params: UrbanSimParams) -> dict[str, Any]:
                 if not isinstance(poly, Polygon) or poly.is_empty:
                     continue
                 area_m2 = poly.area * (111320.0**2) * math.cos(math.radians(lat))
-                if area_m2 < 45.0:
+                if area_m2 < 35.0:
                     continue
                 seed_val = abs(hash(str(idx))) % 1000
-                h_m = _parse_building_height(row, area_m2, seed_val)
+                h_m, h_tier, bname = _parse_building_height(row, area_m2, seed_val, is_heritage=is_heritage)
+                # In heritage core (within ~520m of palace center), treat unnamed courtyard halls as palace tier 1
+                if is_heritage and h_tier == 0:
+                    cent_p = poly.centroid
+                    d_core = math.hypot(
+                        (cent_p.y - lat) * 111320.0,
+                        (cent_p.x - lon) * 111320.0 * math.cos(math.radians(lat)),
+                    )
+                    if d_core <= 500.0:
+                        h_tier = 1
                 bcat = str(row.get("building", "yes"))[:16]
-                raw_buildings.append((poly, h_m, bcat, area_m2))
+                raw_buildings.append((poly, h_m, bcat, area_m2, h_tier, bname))
 
-    # Keep up to 1,500 most prominent buildings (largest volume = area * height)
-    raw_buildings.sort(key=lambda x: x[3] * x[1], reverse=True)
+    # Keep up to 1,500 most prominent buildings (prioritize heritage landmarks + volume)
+    raw_buildings.sort(key=lambda x: (x[4] * 50000.0) + (x[3] * x[1]), reverse=True)
     kept_buildings = raw_buildings[:1500]
-    building_polys_for_gdal = [(p, h) for p, h, _, _ in kept_buildings]
+    building_polys_for_gdal = [(p, h) for p, h, _, _, _, _ in kept_buildings]
 
     # Extract water & green space polygons
     water_polys: list[Polygon] = []
@@ -1371,32 +1497,38 @@ def run_urban_multiphysics(params: UrbanSimParams) -> dict[str, Any]:
 
     buildings_out = []
     flooded_buildings = 0
-    for poly, h_m, bcat, _ in kept_buildings:
-        simp = poly.simplify(0.000025, preserve_topology=True)
+    for poly, h_m, bcat, _, h_tier, bname in kept_buildings:
+        simp = poly.simplify(0.000022, preserve_topology=True)
         if not isinstance(simp, Polygon) or simp.is_empty:
             simp = poly
-        ext = [[round(float(x), 5), round(float(y), 5)] for x, y in list(simp.exterior.coords)[:24]]
+        ext = [[round(float(x), 5), round(float(y), 5)] for x, y in list(simp.exterior.coords)[:28]]
         if len(ext) < 4:
             continue
         cent = poly.centroid
         cx, cy = float(cent.x), float(cent.y)
         b_dem = sample(dem, cx, cy)
-        b_fl = sample(flood_res["flood_peak"], cx, cy)
+        raw_fl = sample(flood_res["flood_peak"], cx, cy)
+        # Ancient Ming/Qing Sumeru marble terraces (须弥座台基) elevate imperial halls above courtyard runoff
+        terrace_protection = 2.6 if (is_heritage and h_tier == 2) else (0.75 if (is_heritage and h_tier == 1) else 0.0)
+        b_fl = max(0.0, raw_fl - terrace_protection)
         b_temp = sample(uhi_res["temp_c"], cx, cy)
         b_uhi = sample(uhi_res["uhi_dt"], cx, cy)
         if b_fl >= 0.12:
             flooded_buildings += 1
-        buildings_out.append(
-            {
-                "poly": ext,
-                "h": round(h_m, 1),
-                "dem": round(b_dem, 1),
-                "fl": round(b_fl, 2),
-                "t": round(b_temp, 1),
-                "uhi": round(b_uhi, 1),
-                "cat": bcat,
-            }
-        )
+        item: dict[str, Any] = {
+            "poly": ext,
+            "h": round(h_m, 1),
+            "dem": round(b_dem, 1),
+            "fl": round(b_fl, 2),
+            "t": round(b_temp, 1),
+            "uhi": round(b_uhi, 1),
+            "cat": bcat,
+        }
+        if h_tier > 0:
+            item["ht"] = h_tier
+        if bname:
+            item["name"] = bname
+        buildings_out.append(item)
 
     # Landcover compact integer code per grid cell: 0=urban, 1=road, 2=building, 3=veg, 4=water
     lc = np.zeros((ny_g, nx_g), dtype=np.int8)
@@ -1419,8 +1551,10 @@ def run_urban_multiphysics(params: UrbanSimParams) -> dict[str, Any]:
         "case_key": case_key,
         "city": city_key,
         "city_name": city_name,
-        "city_name_zh": CITY_PRESETS.get(city_key, {}).get("name_zh", city_name),
-        "tagline": CITY_PRESETS.get(city_key, {}).get("tagline", "Custom OSM + GDAL Urban Digital Twin"),
+        "city_name_zh": preset_info.get("name_zh", city_name),
+        "tagline": preset_info.get("tagline", "Custom OSM + GDAL Urban Digital Twin"),
+        "heritage": is_heritage,
+        "roof_palette": preset_info.get("roof_palette", "modern"),
         "center": [round(lon, 5), round(lat, 5)],
         "bbox": [round(min_lon, 5), round(min_lat, 5), round(max_lon, 5), round(max_lat, 5)],
         "radius_m": round(radius_m, 0),
@@ -1493,6 +1627,7 @@ def run_urban_multiphysics(params: UrbanSimParams) -> dict[str, Any]:
         "roads": traffic_res["roads"],
         "trips": traffic_res["trips"],
         "wind_paths": uhi_res["wind_paths"],
+        "landmarks": preset_info.get("landmarks", []),
         "charts": {
             "hydrograph": flood_res["hydrograph"],
             "thermal_profile": uhi_res["thermal_profile"],

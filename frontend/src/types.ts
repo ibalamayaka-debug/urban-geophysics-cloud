@@ -1,4 +1,4 @@
-export type SimMode = "flood" | "heat" | "traffic" | "coupled";
+export type SimMode = "heritage" | "flood" | "heat" | "traffic" | "coupled";
 
 export type FloodStep = "t25" | "t50" | "t75" | "peak";
 
@@ -62,6 +62,8 @@ export interface CaseMeta {
   city_name: string;
   city_name_zh: string;
   tagline: string;
+  heritage?: boolean;
+  roof_palette?: "imperial_gold" | "azure_heaven" | "modern";
   center: [number, number];
   bbox: [number, number, number, number];
   radius_m: number;
@@ -90,6 +92,15 @@ export interface BuildingItem {
   t: number;
   uhi: number;
   cat: string;
+  ht?: number;
+  name?: string;
+}
+
+export interface LandmarkItem {
+  name: string;
+  lon: number;
+  lat: number;
+  h: number;
 }
 
 export interface RoadItem {
@@ -140,6 +151,7 @@ export interface ScenePayload {
   roads: RoadItem[];
   trips: TripItem[];
   wind_paths: WindPathItem[];
+  landmarks?: LandmarkItem[];
   charts: {
     hydrograph: Array<{
       time_min: number;
@@ -176,6 +188,7 @@ export interface CityPresetUI {
   name: string;
   name_zh: string;
   country: string;
+  heritage?: boolean;
   lat: number;
   lon: number;
   radius_m: number;
@@ -183,6 +196,48 @@ export interface CityPresetUI {
 }
 
 export const CITY_PRESETS_UI: CityPresetUI[] = [
+  {
+    id: "beijing_forbidden_city",
+    name: "Beijing · Forbidden City",
+    name_zh: "北京·故宫紫禁城",
+    country: "CN",
+    heritage: true,
+    lat: 39.9169,
+    lon: 116.3907,
+    radius_m: 920,
+    defaults: {
+      rainfall_mm_hr: 115,
+      storm_duration_hr: 3.0,
+      storm_surge_m: 0.45,
+      drainage_mm_hr: 30,
+      ambient_temp_c: 36.5,
+      wind_speed_ms: 3.0,
+      wind_dir_deg: 175,
+      traffic_demand: 1.25,
+      flood_coupling: true,
+    },
+  },
+  {
+    id: "beijing_temple_of_heaven",
+    name: "Beijing · Temple of Heaven",
+    name_zh: "北京·天坛祈年殿",
+    country: "CN",
+    heritage: true,
+    lat: 39.8805,
+    lon: 116.4067,
+    radius_m: 880,
+    defaults: {
+      rainfall_mm_hr: 105,
+      storm_duration_hr: 3.0,
+      storm_surge_m: 0.2,
+      drainage_mm_hr: 28,
+      ambient_temp_c: 37.5,
+      wind_speed_ms: 2.8,
+      wind_dir_deg: 160,
+      traffic_demand: 1.2,
+      flood_coupling: true,
+    },
+  },
   {
     id: "shanghai_lujiazui",
     name: "Shanghai · Lujiazui",

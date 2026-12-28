@@ -8,6 +8,7 @@ import {
   Cpu,
   Flame,
   Globe2,
+  Landmark,
   Layers,
   MapPin,
   Mountain,
@@ -49,7 +50,7 @@ export default function App() {
   const [activeMeta, setActiveMeta] = useState<CaseMeta | null>(null);
   const [activeScene, setActiveScene] = useState<ScenePayload | null>(null);
   const [params, setParams] = useState<SimParams>(DEFAULT_PARAMS);
-  const [mode, setMode] = useState<SimMode>("coupled");
+  const [mode, setMode] = useState<SimMode>("heritage");
   const [floodStep, setFloodStep] = useState<FloodStep>("peak");
   const [playing, setPlaying] = useState(true);
   const [autoOrbit, setAutoOrbit] = useState(false);
@@ -138,6 +139,11 @@ export default function App() {
     };
     setParams(nextParams);
     const existing = cases.find((c) => c.city === cityId);
+    if (preset.heritage) {
+      setMode("heritage");
+    } else if (mode === "heritage") {
+      setMode("coupled");
+    }
     if (existing) {
       await loadCaseByKey(existing.case_key, existing);
       showToast(`Loaded ${preset.name} (${existing.kpis.osm_buildings} OSM buildings)`, "ok");
@@ -203,7 +209,19 @@ export default function App() {
   const wx = activeMeta?.live_weather;
 
   const legendMeta =
-    mode === "flood"
+    mode === "heritage"
+      ? {
+          title:
+            activeMeta?.roof_palette === "azure_heaven"
+              ? "中国古建数字孪生 (汉白玉坛基 · 朱红柱廊 · 霁蓝琉璃瓦 · 水系风场)"
+              : "中国古建数字孪生 (汉白玉须弥座 · 朱红宫墙 · 鎏金琉璃瓦 · 筒子河水系)",
+          grad:
+            activeMeta?.roof_palette === "azure_heaven"
+              ? "linear-gradient(90deg, #e2e8f0, #991b1b, #1d4ed8, #facc15, #0ea5e9)"
+              : "linear-gradient(90deg, #e2e8f0, #991b1b, #d97706, #fde047, #0ea5e9)",
+          stops: ["汉白玉台基", "朱红宫墙", "琉璃重檐", "鎏金宝顶", "护城河水系"],
+        }
+      : mode === "flood"
       ? {
           title: "Flood Inundation Depth (m)",
           grad: "linear-gradient(90deg, #0ea5e9, #06b6d4, #2563eb, #6d28d9, #d946ef)",
@@ -261,6 +279,13 @@ export default function App() {
         </div>
 
         <nav className="mode-tabs" aria-label="Simulation Mode">
+          <button
+            className={`mode-btn ${mode === "heritage" ? "active-heritage" : ""}`}
+            onClick={() => setMode("heritage")}
+          >
+            <Landmark size={14} />
+            <span>古建实景 Heritage</span>
+          </button>
           <button
             className={`mode-btn ${mode === "flood" ? "active-flood" : ""}`}
             onClick={() => setMode("flood")}
@@ -352,16 +377,48 @@ export default function App() {
         </div>
 
         <div className="drawer-scroll">
-          {/* City Presets */}
+          {/* Chinese Ancient Heritage Showcase */}
+          <div>
+            <div className="section-label">
+              <span style={{ color: "#fde047" }}>中国古建数字孪生 · Heritage</span>
+              <span className="mono" style={{ color: "#fbbf24" }}>
+                明清皇家建筑
+              </span>
+            </div>
+            <div className="city-grid">
+              {CITY_PRESETS_UI.filter((c) => c.heritage).map((c) => (
+                <button
+                  key={c.id}
+                  className={`city-card ${params.city === c.id ? "selected" : ""}`}
+                  style={{
+                    borderColor:
+                      params.city === c.id ? "rgba(250, 204, 21, 0.85)" : "rgba(234, 179, 8, 0.28)",
+                    background:
+                      params.city === c.id
+                        ? "linear-gradient(135deg, rgba(153, 27, 27, 0.55), rgba(180, 83, 9, 0.45))"
+                        : "rgba(38, 22, 24, 0.65)",
+                  }}
+                  onClick={() => handleSelectCity(c.id)}
+                >
+                  <div className="city-card-title" style={{ color: "#fef08a" }}>
+                    {c.name_zh}
+                  </div>
+                  <div className="city-card-sub">{c.name.split("·")[1]?.trim()}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Global Megacity Presets */}
           <div>
             <div className="section-label">
               <span>Global City Digital Twins</span>
               <span className="mono" style={{ color: "#94a3b8" }}>
-                6 Precomputed
+                6 Cities
               </span>
             </div>
             <div className="city-grid">
-              {CITY_PRESETS_UI.map((c) => (
+              {CITY_PRESETS_UI.filter((c) => !c.heritage).map((c) => (
                 <button
                   key={c.id}
                   className={`city-card ${params.city === c.id ? "selected" : ""}`}
@@ -721,7 +778,7 @@ export default function App() {
           </button>
         </div>
 
-        {(mode === "flood" || mode === "coupled") && (
+        {(mode === "flood" || mode === "coupled" || mode === "heritage") && (
           <div className="storm-steps" title="Flood Inundation Progression">
             <span style={{ fontSize: 10, color: "#94a3b8", marginRight: 3 }}>Storm:</span>
             {(["t25", "t50", "t75", "peak"] as FloodStep[]).map((st) => (
