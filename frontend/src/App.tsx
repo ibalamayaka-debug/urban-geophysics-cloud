@@ -213,13 +213,16 @@ export default function App() {
       ? {
           title:
             activeMeta?.roof_palette === "azure_heaven"
-              ? "中国古建数字孪生 (汉白玉坛基 · 朱红柱廊 · 霁蓝琉璃瓦 · 水系风场)"
-              : "中国古建数字孪生 (汉白玉须弥座 · 朱红宫墙 · 鎏金琉璃瓦 · 筒子河水系)",
+              ? "天坛古建彩绘 (汉白玉三层坛 · 朱红柱廊 · 和玺青绿彩画 · 霁蓝琉璃瓦 · 古柏林)"
+              : "紫禁城古建彩绘 (汉白玉须弥座 · 朱红宫墙 · 青绿斗拱 · 鎏金琉璃瓦 · 筒子河/景山)",
           grad:
             activeMeta?.roof_palette === "azure_heaven"
-              ? "linear-gradient(90deg, #e2e8f0, #991b1b, #1d4ed8, #facc15, #0ea5e9)"
-              : "linear-gradient(90deg, #e2e8f0, #991b1b, #d97706, #fde047, #0ea5e9)",
-          stops: ["汉白玉台基", "朱红宫墙", "琉璃重檐", "鎏金宝顶", "护城河水系"],
+              ? "linear-gradient(90deg, #f8fafc, #c81e1e, #0d9488, #1d4ed8, #15803d)"
+              : "linear-gradient(90deg, #f8fafc, #c81e1e, #0d9488, #facc15, #0e94ac)",
+          stops:
+            activeMeta?.roof_palette === "azure_heaven"
+              ? ["汉白玉坛", "朱红宫墙", "青绿彩画", "霁蓝琉璃", "古柏林海"]
+              : ["汉白玉台", "朱红宫墙", "青绿斗拱", "鎏金琉璃", "碧水青山"],
         }
       : mode === "flood"
       ? {
